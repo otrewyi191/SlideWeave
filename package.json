@@ -1,0 +1,18 @@
+{
+  "name": "slideweave",
+  "description": "叙页 SlideWeave 中文可编辑演示文稿工作流与排版检查",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node scripts/test.cjs",
+    "package": "node scripts/package.cjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "jszip": "3.10.1",
+    "pptxgenjs": "4.0.1"
+  }
+}

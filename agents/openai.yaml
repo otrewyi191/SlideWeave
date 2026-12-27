@@ -1,0 +1,4 @@
+interface:
+  display_name: "叙页 SlideWeave"
+  short_description: "从中文资料提炼结论，制作可编辑的演示文稿并检查排版与数据"
+  default_prompt: "请用 $slideweave 根据我的材料制作中文演示文稿，先梳理证据，再导出可编辑的 PPTX 并逐页检查。"
