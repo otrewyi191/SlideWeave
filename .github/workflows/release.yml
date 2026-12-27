@@ -89,5 +89,5 @@ jobs:
           fi
           sha256sum slideweave.zip > slideweave.zip.sha256
           gh release create "$tag" slideweave.zip slideweave.zip.sha256 \
-            --target "$COMMIT" --latest="$latest" --title "叙页 SlideWeave · ${COMMIT:0:12}" \
+            --target "$COMMIT" --latest="$latest" --title "SlideWeave" \
             --notes "下载 **slideweave.zip** 并解压到项目的 \`.dsh/skills/\` 下。入口为 \`slideweave/SKILL.md\`。本次构建已通过自动测试和 6 页示例回读。[查看提交](https://github.com/$GH_REPO/commit/$COMMIT)"
