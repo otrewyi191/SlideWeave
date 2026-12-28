@@ -5,10 +5,7 @@ import io
 import json
 import posixpath
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 import unicodedata
 import zipfile
 from xml.etree import ElementTree as ET
@@ -87,6 +84,8 @@ def package(file,pages):
                     need(norm(shapes.get(box['role'],''))==norm(box['text']),pg+' 文本缺失 '+box['role'])
                 if box['role']=='Photo':
                     need(sl.find('.//p:pic',NS) is not None,pg+' 缺图')
+                if box['role']=='Page number':
+                    need(sl.find('.//a:fld[@type="slidenum"]',NS) is not None,pg+' 缺少原生页码')
                 if box['role']=='Table':
                     rows=[[content(c) for c in r.findall('a:tc',NS)] for r in sl.findall('.//a:tbl/a:tr',NS)]
                     need(rows==box['rows'],pg+' 原生表格内容不符')
@@ -95,11 +94,32 @@ def package(file,pages):
                 need(ref is not None,pg+' 缺少原生图表')
                 workbook(z,rel[ref.get(RID)],page['series'],pg)
 
-def inspect_pdf(pdf,pages,folder):
+def pdf_engine():
     try:
-        import pymupdf as fitz
+        import pymupdf
+        return pymupdf
     except ImportError:
-        import fitz
+        try:
+            import fitz
+            if hasattr(fitz, 'Matrix') and hasattr(fitz, 'open'):
+                return fitz
+        except ImportError:
+            pass
+    raise ValueError('PDF 和渲染检查需要 PyMuPDF，请用当前解释器安装：python -m pip install PyMuPDF')
+
+def duplicate_ticks(lines, left, width):
+    """Look for a vertical column of right-aligned numeric ticks near the plot's left edge."""
+    candidates=[(right,top,norm(text)) for x,top,right,bottom,text in lines
+                if right < left+width*.18 and re.fullmatch(r'[+\-−]?[\d,.]+(?:E[+\-]?\d+)?%?',norm(text))]
+    for right,_,_ in candidates:
+        column=sorted((y,t) for r,y,t in candidates if abs(r-right)<1.5)
+        if len(column)<3 or column[-1][0]-column[0][0]<60:
+            continue
+        return sorted({a for (y,a),(z,b) in zip(column,column[1:]) if a==b and z-y>5})
+    return []
+
+def inspect_pdf(pdf,pages,folder):
+    fitz=pdf_engine()
     errors=[]
     with fitz.open(pdf) as doc:
         need(len(doc)==len(pages),'PDF 发生意外分页')
@@ -132,6 +152,9 @@ def inspect_pdf(pdf,pages,folder):
                         for cell in row:
                             if norm(cell) not in actual: errors.append(label+' 可能漏字 '+cell)
                 if b['role']=='Chart':
+                    repeats=duplicate_ticks(found,x,w)
+                    if repeats:
+                        errors.append(label+' 纵轴刻度重复 '+', '.join(repeats)+'，请提高刻度精度')
                     for s in spec['series']:
                         for key in s['labels']+([s['name']] if len(spec['series'])>1 else []):
                             if norm(key) not in actual: errors.append(label+' 图例或横轴缺失 '+key)
@@ -147,30 +170,27 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('output',type=Path)
     group=parser.add_mutually_exclusive_group()
-    group.add_argument('--render',action='store_true')
+    group.add_argument('--render',nargs='?',const='auto',choices=('auto','powerpoint','libreoffice'),
+                       help='Windows 优先 PowerPoint，其余使用 LibreOffice')
     group.add_argument('--pdf',type=Path)
+    parser.add_argument('--soffice',type=Path,help='指定自定义安装的 LibreOffice 可执行文件')
     args=parser.parse_args()
+    if args.soffice and not args.render:
+        parser.error('--soffice 需配合 --render 使用')
     folder=args.output.resolve()
     ppt=folder/'deck.pptx'
     pages=json.loads((folder/'layout.json').read_text(encoding='utf-8'))['pages']
     package(ppt,pages)
     print(f'{len(pages)} 页结构、文字、备注及适用的表格和图表数据已回读。')
     if args.render:
-        binary=shutil.which('soffice') or shutil.which('libreoffice')
-        if not binary:
-            binary=next((p for p in ['/Applications/LibreOffice.app/Contents/MacOS/soffice',
-                r'C:\Program Files\LibreOffice\program\soffice.com'] if Path(p).is_file()),None)
-        need(binary,'没有找到 LibreOffice，请用 DSH document_convert 转 PDF 后传 --pdf。')
-        with tempfile.TemporaryDirectory(dir=folder) as temp:
-            subprocess.run([binary,'-env:UserInstallation='+(Path(temp)/'profile').as_uri(),
-                '--headless','--convert-to','pdf','--outdir',temp,str(ppt)],check=True,timeout=150)
-            args.pdf=folder/'preview.pdf'
-            shutil.copyfile(Path(temp)/'deck.pdf',args.pdf)
+        from render import render
+        pdf_engine()
+        args.pdf=render(ppt,args.render,args.soffice)
     if args.pdf:
         inspect_pdf(args.pdf,pages,folder)
         print('PDF 文本及位置抽查通过。请继续逐页查看 page-*.png 的实际效果。')
     else:
-        print('尚未验证渲染效果，请用 DSH document_render 查看每一页。')
+        print('尚未检查渲染和实际标签位置。可加 --render 或 --pdf 同稿.pdf，再逐页查看预览。')
 
 if __name__=='__main__':
     try:

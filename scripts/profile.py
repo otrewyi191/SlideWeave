@@ -57,4 +57,10 @@ def profile(src):
 
 if __name__=='__main__':
     if len(sys.argv)!=2: sys.exit('用法：python scripts/profile.py 参考.pptx')
-    print(json.dumps(profile(Path(sys.argv[1])),ensure_ascii=True,indent=2))
+    try:
+        src=Path(sys.argv[1])
+        need(src.suffix.lower()=='.pptx','请提供 .pptx 文件')
+        sys.stdout.reconfigure(encoding='utf-8')
+        print(json.dumps(profile(src),ensure_ascii=False,indent=2))
+    except Exception as exc:
+        sys.exit('无法读取参考稿，请确认是完整、未加密的 PPTX。'+' '.join(str(exc).split()))

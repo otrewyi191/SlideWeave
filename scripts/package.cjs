@@ -13,8 +13,8 @@ const files = [
   'package.json', 'package-lock.json',
   'examples/brief.md', 'examples/coffee.json', 'examples/cover.jpg', 'examples/shop.jpg',
   'reference/editorial.md', 'reference/format.md', 'reference/research.md',
-  'scripts/check.py', 'scripts/deck.cjs', 'scripts/layout.cjs',
-  'scripts/package.cjs', 'scripts/profile.py', 'scripts/test.cjs',
+  'scripts/check.py', 'scripts/render.py', 'scripts/charts.cjs', 'scripts/deck.cjs', 'scripts/layout.cjs',
+  'scripts/package.cjs', 'scripts/profile.py', 'scripts/test.cjs', 'scripts/test_check.py',
 ];
 
 async function main() {

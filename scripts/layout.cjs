@@ -8,13 +8,13 @@ function fontFor(requested) {
   const candidates = requested ? [requested] :
     ['Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Source Han Sans SC','Noto Sans SC','WenQuanYi Micro Hei'];
   for (const f of candidates) {
-    if (!/^[\p{L}\p{M}\d ._-]+$/u.test(f)) throw Error('请使用系统字体的完整名称');
+    if (typeof f!=='string'||!/^[\p{L}\p{M}\d ._-]+$/u.test(f)) throw Error('字体「'+f+'」无效，请使用系统字体的完整名称');
     if (fonts.includes(f)) return f;
     // Skia can enumerate only the first family of a CJK collection.
     const fc = spawnSync('fc-match',['-f','%{family}',f],{encoding:'utf8'});
     if (fc.stdout?.split(',').includes(f)) return f;
   }
-  throw Error('本机缺少指定字体或受支持的中文字体。安装思源黑体 / Noto Sans CJK SC，或在 JSON 的 font 指定本机中文字体。');
+  throw Error((requested?'本机未找到字体「'+requested+'」':'本机缺少受支持的中文字体')+'。安装思源黑体 / Noto Sans CJK SC，或在 JSON 的 font 指定本机中文字体。');
 }
 function wrap(str, width, size, font, bold, maxLines, role) {
   ctx.font=(bold?'bold ':'')+(size*2)+'px "'+font+'"';
